@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>诗词成语数据管理器</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Microsoft YaHei', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    h1 {
+      text-align: center;
+      color: #fff;
+      margin-bottom: 20px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .tab {
+      padding: 12px 24px;
+      background: rgba(255,255,255,0.2);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      cursor: pointer;
+      font-size: 16px;
+      transition: all 0.3s;
+    }
+    .tab:hover { background: rgba(255,255,255,0.3); }
+    .tab.active { background: #fff; color: #667eea; }
+    .panel {
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      display: none;
+    }
+    .panel.active { display: block; }
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: bold;
+      color: #333;
+    }
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: border-color 0.3s;
+    }
+    .form-group input:focus, .form-group textarea:focus {
+      border-color: #667eea;
+      outline: none;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: all 0.3s;
+      margin-right: 10px;
+      margin-bottom: 10px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102,126,234,0.4); }
+    .btn-success {
+      background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+      color: #fff;
+    }
+    .btn-success:hover { transform: translateY(-2px); }
+    .btn-warning {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      color: #fff;
+    }
+    .btn-secondary {
+      background: #e0e0e0;
+      color: #333;
+    }
+    .output-area {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      padding: 16px;
+      border-radius: 8px;
+      font-family: 'Consolas', monospace;
+      font-size: 13px;
+      max-height: 400px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      margin-top: 16px;
+    }
+    .preview-card {
+      background: #f8f9fa;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      border-left: 4px solid #667eea;
+    }
+    .preview-card h4 { color: #667eea; margin-bottom: 8px; }
+    .preview-card p { color: #666; font-size: 14px; line-height: 1.6; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+    }
+    .stat-card .number { font-size: 32px; font-weight: bold; }
+    .stat-card .label { font-size: 14px; opacity: 0.9; }
+    .batch-input {
+      min-height: 200px;
+      font-family: 'Consolas', monospace;
+    }
+    .help-text {
+      background: #fff3cd;
+      border: 1px solid #ffc107;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 16px;
+      color: #856404;
+      font-size: 14px;
+    }
+    .data-list {
+      max-height: 300px;
+      overflow-y: auto;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+    }
+    .data-item {
+      padding: 12px;
+      border-bottom: 1px solid #e0e0e0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .data-item:last-child { border-bottom: none; }
+    .data-item:hover { background: #f8f9fa; }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      background: #e0e0e0;
+      border-radius: 4px;
+      font-size: 12px;
+      margin-left: 8px;
+    }
+    .tag.tang { background: #ffebee; color: #c62828; }
+    .tag.song { background: #e3f2fd; color: #1565c0; }
+    .copy-btn {
+      padding: 4px 8px;
+      font-size: 12px;
+      background: #667eea;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📚 诗词成语数据管理器</h1>
+
+    <div class="tabs">
+      <button class="tab active" onclick="showPanel('poem')">📜 诗词管理</button>
+      <button class="tab" onclick="showPanel('idiom')">📖 成语管理</button>
+      <button class="tab" onclick="showPanel('batch')">📦 批量导入</button>
+      <button class="tab" onclick="showPanel('export')">💾 导出数据</button>
+    </div>
+
+    <!-- 诗词管理面板 -->
+    <div id="poem-panel" class="panel active">
+      <div class="stats">
+        <div class="stat-card">
+          <div class="number" id="poem-count">0</div>
+          <div class="label">已有诗词</div>
+        </div>
+        <div class="stat-card">
+          <div class="number" id="poem-new">0</div>
+          <div class="label">待添加</div>
+        </div>
+      </div>
+
+      <h3 style="margin-bottom:16px">➕ 添加新诗词</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label>诗词标题 *</label>
+          <input type="text" id="poem-title" placeholder="如：静夜思">
+        </div>
+        <div class="form-group">
+          <label>作者 *</label>
+          <input type="text" id="poem-author" placeholder="如：李白">
+        </div>
+        <div class="form-group">
+          <label>朝代 *</label>
+          <select id="poem-dynasty">
+            <option value="唐">唐</option>
+            <option value="宋">宋</option>
+            <option value="元">元</option>
+            <option value="明">明</option>
+            <option value="清">清</option>
+            <option value="先秦">先秦</option>
+            <option value="汉">汉</option>
+            <option value="魏晋">魏晋</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>全文 *</label>
+        <textarea id="poem-fulltext" rows="3" placeholder="床前明月光，疑是地上霜。举头望明月，低头思故乡。"></textarea>
+      </div>
+      <div class="form-group">
+        <label>拼图句子 * (用于游戏中打乱重组)</label>
+        <input type="text" id="poem-puzzle" placeholder="如：举头望明月">
+      </div>
+      <div class="form-group">
+        <label>诗词大意 * (白话文翻译)</label>
+        <textarea id="poem-meaning" rows="2" placeholder="明亮的月光洒在床前，好像地上泛起了一层霜。抬头望着天上的明月，低下头不禁思念起远方的故乡。"></textarea>
+      </div>
+      <div class="form-group">
+        <label>诗人情感 * (表达的思想感情)</label>
+        <textarea id="poem-emotion" rows="2" placeholder="表达了诗人客居他乡时深切的思乡之情，以及对故乡亲人的无限眷恋。"></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="addPoem()">➕ 添加诗词</button>
+      <button class="btn btn-secondary" onclick="clearPoemForm()">🗑️ 清空</button>
+
+      <h3 style="margin:24px 0 16px">📋 待添加列表</h3>
+      <div class="data-list" id="poem-list"></div>
+    </div>
+
+    <!-- 成语管理面板 -->
+    <div id="idiom-panel" class="panel">
+      <div class="stats">
+        <div class="stat-card">
+          <div class="number" id="idiom-count">0</div>
+          <div class="label">已有成语</div>
+        </div>
+        <div class="stat-card">
+          <div class="number" id="idiom-new">0</div>
+          <div class="label">待添加</div>
+        </div>
+      </div>
+
+      <h3 style="margin-bottom:16px">➕ 添加新成语</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label>成语 * (必须4个字)</label>
+          <input type="text" id="idiom-word" placeholder="如：守株待兔" maxlength="4">
+        </div>
+        <div class="form-group">
+          <label>难度</label>
+          <select id="idiom-difficulty">
+            <option value="1">简单</option>
+            <option value="2">中等</option>
+            <option value="3">困难</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>分类</label>
+          <select id="idiom-category">
+            <option value="寓言故事">寓言故事</option>
+            <option value="历史典故">历史典故</option>
+            <option value="神话传说">神话传说</option>
+            <option value="日常用语">日常用语</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>场景描述 * (简短)</label>
+        <input type="text" id="idiom-scene" placeholder="如：农夫守在树桩旁，等待兔子再次撞上来">
+      </div>
+      <div class="form-group">
+        <label>典故 * (详细)</label>
+        <textarea id="idiom-story" rows="3" placeholder="出自《韩非子·五蠹》。宋国有个农夫..."></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="addIdiom()">➕ 添加成语</button>
+      <button class="btn btn-secondary" onclick="clearIdiomForm()">🗑️ 清空</button>
+
+      <h3 style="margin:24px 0 16px">📋 待添加列表</h3>
+      <div class="data-list" id="idiom-list"></div>
+    </div>
+
+    <!-- 批量导入面板 -->
+    <div id="batch-panel" class="panel">
+      <div class="help-text">
+        <strong>📝 批量导入格式说明：</strong><br><br>
+        <strong>诗词格式（每行一首，7个字段）：</strong><br>
+        标题|作者|朝代|全文|拼图句子|诗词大意|诗人情感<br>
+        例：静夜思|李白|唐|床前明月光，疑是地上霜。举头望明月，低头思故乡。|举头望明月|明亮的月光洒在床前...|表达了诗人深切的思乡之情<br><br>
+        <strong>成语格式（每行一个，5个字段）：</strong><br>
+        成语|场景描述|典故|难度(1-3)|分类<br>
+        例：守株待兔|农夫守在树桩旁等兔子|出自《韩非子》...|1|寓言故事
+      </div>
+
+      <div class="form-group">
+        <label>选择数据类型</label>
+        <select id="batch-type">
+          <option value="poem">诗词</option>
+          <option value="idiom">成语</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>批量数据</label>
+        <textarea id="batch-input" class="batch-input" placeholder="每行一条数据，按上述格式填写..."></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="parseBatch()">🔍 解析数据</button>
+      <button class="btn btn-success" onclick="importBatch()">📥 导入到列表</button>
+      <button class="btn btn-secondary" onclick="document.getElementById('batch-input').value=''">🗑️ 清空</button>
+
+      <div id="batch-preview"></div>
+    </div>
+
+    <!-- 导出数据面板 -->
+    <div id="export-panel" class="panel">
+      <h3 style="margin-bottom:16px">💾 生成代码</h3>
+      <p style="margin-bottom:16px;color:#666">点击下方按钮生成可直接复制到项目中的代码</p>
+
+      <button class="btn btn-primary" onclick="generatePoemCode()">📜 生成诗词代码</button>
+      <button class="btn btn-primary" onclick="generateIdiomCode()">📖 生成成语代码</button>
+      <button class="btn btn-warning" onclick="generateAllCode()">📦 生成全部代码</button>
+      <button class="btn btn-success" onclick="copyOutput()">📋 复制代码</button>
+
+      <div class="output-area" id="output-area">// 生成的代码将显示在这里...</div>
+    </div>
+  </div>
+
+  <script>
+    // 数据存储
+    let poemList = [];
+    let idiomList = [];
+
+    // 切换面板
+    function showPanel(name) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById(name + '-panel').classList.add('active');
+      event.target.classList.add('active');
+      updateStats();
+    }
+
+    // 更新统计
+    function updateStats() {
+      document.getElementById('poem-new').textContent = poemList.length;
+      document.getElementById('idiom-new').textContent = idiomList.length;
+    }
+
+    // 添加诗词
+    function addPoem() {
+      const title = document.getElementById('poem-title').value.trim();
+      const author = document.getElementById('poem-author').value.trim();
+      const dynasty = document.getElementById('poem-dynasty').value;
+      const fullText = document.getElementById('poem-fulltext').value.trim();
+      const puzzle = document.getElementById('poem-puzzle').value.trim();
+      const meaning = document.getElementById('poem-meaning').value.trim();
+      const emotion = document.getElementById('poem-emotion').value.trim();
+
+      if (!title || !author || !fullText || !puzzle) {
+        alert('请填写所有必填项！');
+        return;
+      }
+
+      if (!meaning || !emotion) {
+        alert('请填写诗词大意和诗人情感！');
+        return;
+      }
+
+      poemList.push({ title, author, dynasty, fullText, puzzleSentence: puzzle, meaning, emotion });
+      renderPoemList();
+      clearPoemForm();
+      updateStats();
+    }
+
+    // 清空诗词表单
+    function clearPoemForm() {
+      document.getElementById('poem-title').value = '';
+      document.getElementById('poem-author').value = '';
+      document.getElementById('poem-fulltext').value = '';
+      document.getElementById('poem-puzzle').value = '';
+      document.getElementById('poem-meaning').value = '';
+      document.getElementById('poem-emotion').value = '';
+    }
+
+    // 渲染诗词列表
+    function renderPoemList() {
+      const list = document.getElementById('poem-list');
+      if (poemList.length === 0) {
+        list.innerHTML = '<div style="padding:20px;text-align:center;color:#999">暂无数据</div>';
+        return;
+      }
+      list.innerHTML = poemList.map((p, i) => `
+        <div class="data-item" style="flex-direction:column;align-items:flex-start">
+          <div style="width:100%;display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <strong>${p.title}</strong> - ${p.author}
+              <span class="tag ${p.dynasty === '唐' ? 'tang' : p.dynasty === '宋' ? 'song' : ''}">${p.dynasty}</span>
+            </div>
+            <button class="copy-btn" onclick="poemList.splice(${i},1);renderPoemList();updateStats()">删除</button>
+          </div>
+          <div style="font-size:12px;color:#666;margin-top:6px">
+            <div>📝 大意: ${(p.meaning || '未填写').substring(0, 40)}${p.meaning && p.meaning.length > 40 ? '...' : ''}</div>
+            <div>💭 情感: ${(p.emotion || '未填写').substring(0, 40)}${p.emotion && p.emotion.length > 40 ? '...' : ''}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 添加成语
+    function addIdiom() {
+      const word = document.getElementById('idiom-word').value.trim();
+      const scene = document.getElementById('idiom-scene').value.trim();
+      const story = document.getElementById('idiom-story').value.trim();
+      const difficulty = document.getElementById('idiom-difficulty').value;
+      const category = document.getElementById('idiom-category').value;
+
+      if (!word || word.length !== 4) {
+        alert('成语必须是4个字！');
+        return;
+      }
+      if (!scene || !story) {
+        alert('请填写所有必填项！');
+        return;
+      }
+
+      idiomList.push({ idiom: word, scene, story, difficulty: parseInt(difficulty), category });
+      renderIdiomList();
+      clearIdiomForm();
+      updateStats();
+    }
+
+    // 清空成语表单
+    function clearIdiomForm() {
+      document.getElementById('idiom-word').value = '';
+      document.getElementById('idiom-scene').value = '';
+      document.getElementById('idiom-story').value = '';
+    }
+
+    // 渲染成语列表
+    function renderIdiomList() {
+      const list = document.getElementById('idiom-list');
+      if (idiomList.length === 0) {
+        list.innerHTML = '<div style="padding:20px;text-align:center;color:#999">暂无数据</div>';
+        return;
+      }
+      list.innerHTML = idiomList.map((item, i) => `
+        <div class="data-item">
+          <div>
+            <strong>${item.idiom}</strong>
+            <span class="tag">${item.category}</span>
+            <span class="tag">难度${item.difficulty}</span>
+          </div>
+          <button class="copy-btn" onclick="idiomList.splice(${i},1);renderIdiomList();updateStats()">删除</button>
+        </div>
+      `).join('');
+    }
+
+    // 解析批量数据
+    function parseBatch() {
+      const type = document.getElementById('batch-type').value;
+      const input = document.getElementById('batch-input').value.trim();
+      const lines = input.split('\n').filter(l => l.trim() && !l.startsWith('#'));
+
+      const preview = document.getElementById('batch-preview');
+      let html = '<h3 style="margin:16px 0">🔍 解析预览</h3>';
+      let validCount = 0;
+
+      lines.forEach((line, i) => {
+        const parts = line.split('|').map(s => s.trim());
+
+        if (type === 'poem' && parts.length >= 7) {
+          validCount++;
+          html += `<div class="preview-card">
+            <h4>${parts[0]} - ${parts[1]} (${parts[2]})</h4>
+            <p>${parts[3]}</p>
+            <p><strong>拼图句子：</strong>${parts[4]}</p>
+            <p><strong>诗词大意：</strong>${parts[5].substring(0, 50)}...</p>
+            <p><strong>诗人情感：</strong>${parts[6].substring(0, 50)}...</p>
+          </div>`;
+        } else if (type === 'poem' && parts.length >= 5 && parts.length < 7) {
+          html += `<div class="preview-card" style="border-color:#ff9800">
+            <h4 style="color:#ff9800">⚠️ 第${i+1}行缺少字段</h4>
+            <p>${parts[0]} - 缺少诗词大意或诗人情感</p>
+          </div>`;
+        } else if (type === 'idiom' && parts.length >= 5 && parts[0].length === 4) {
+          validCount++;
+          html += `<div class="preview-card">
+            <h4>${parts[0]} [${parts[4]}] 难度${parts[3]}</h4>
+            <p><strong>场景：</strong>${parts[1]}</p>
+            <p><strong>典故：</strong>${parts[2].substring(0, 100)}...</p>
+          </div>`;
+        } else {
+          html += `<div class="preview-card" style="border-color:#f44336">
+            <h4 style="color:#f44336">❌ 第${i+1}行格式错误</h4>
+            <p>${line.substring(0, 50)}...</p>
+          </div>`;
+        }
+      });
+
+      html = `<p style="margin:16px 0">共解析 ${lines.length} 行，有效 ${validCount} 条</p>` + html;
+      preview.innerHTML = html;
+    }
+
+    // 导入批量数据
+    function importBatch() {
+      const type = document.getElementById('batch-type').value;
+      const input = document.getElementById('batch-input').value.trim();
+      const lines = input.split('\n').filter(l => l.trim() && !l.startsWith('#'));
+
+      let count = 0;
+      lines.forEach(line => {
+        const parts = line.split('|').map(s => s.trim());
+
+        if (type === 'poem' && parts.length >= 7) {
+          poemList.push({
+            title: parts[0],
+            author: parts[1],
+            dynasty: parts[2],
+            fullText: parts[3],
+            puzzleSentence: parts[4],
+            meaning: parts[5],
+            emotion: parts[6]
+          });
+          count++;
+        } else if (type === 'idiom' && parts.length >= 5 && parts[0].length === 4) {
+          idiomList.push({
+            idiom: parts[0],
+            scene: parts[1],
+            story: parts[2],
+            difficulty: parseInt(parts[3]) || 1,
+            category: parts[4]
+          });
+          count++;
+        }
+      });
+
+      alert(`成功导入 ${count} 条数据！`);
+      renderPoemList();
+      renderIdiomList();
+      updateStats();
+    }
+
+    // 生成诗词代码
+    function generatePoemCode() {
+      if (poemList.length === 0) {
+        document.getElementById('output-area').textContent = '// 没有待添加的诗词数据';
+        return;
+      }
+
+      const poems = poemList.map((p, i) => {
+        const scrambled = shuffleArray([...p.puzzleSentence]);
+        const keywords = extractKeywords(p.fullText);
+        const lengthBonus = Math.max(0, p.puzzleSentence.length - 5) * 5;
+
+        return {
+          id: 'NEW_' + (i + 1),
+          title: p.title,
+          author: p.author,
+          dynasty: p.dynasty,
+          fullText: p.fullText,
+          puzzleSentence: p.puzzleSentence,
+          scrambledWords: scrambled,
+          meaning: p.meaning || '',
+          emotion: p.emotion || '',
+          reward: {
+            wood: 20 + lengthBonus,
+            poetryPoint: 100 + lengthBonus * 2
+          },
+          bindSceneItem: null,
+          keywords: keywords
+        };
+      });
+
+      const code = `// ========== 新增诗词数据 ==========
+// 将以下数据添加到 data/poemData.js 的数组中
+// 注意：id 需要根据现有数据调整
+//
+// 新增字段说明：
+// - meaning: 诗词大意（白话文翻译）
+// - emotion: 诗人情感（表达的思想感情）
+
+${JSON.stringify(poems, null, 2)}`;
+
+      document.getElementById('output-area').textContent = code;
+    }
+
+    // 生成成语代码
+    function generateIdiomCode() {
+      if (idiomList.length === 0) {
+        document.getElementById('output-area').textContent = '// 没有待添加的成语数据';
+        return;
+      }
+
+      const idioms = idiomList.map((item, i) => {
+        const distractors = generateDistractors(item.idiom);
+
+        return {
+          id: `scene_NEW_${String(i + 1).padStart(3, '0')}`,
+          idiom: item.idiom,
+          characters: [...item.idiom],
+          scene: item.scene,
+          story: item.story,
+          hint: `与「${item.idiom[0]}」和「${item.idiom[3]}」有关`,
+          distractors: distractors,
+          difficulty: item.difficulty,
+          category: item.category
+        };
+      });
+
+      const code = `// ========== 新增成语数据 ==========
+// 将以下数据添加到 data/idiomScenes.js 的数组中
+// 注意：id 需要根据现有数据调整
+
+${JSON.stringify(idioms, null, 2)}`;
+
+      document.getElementById('output-area').textContent = code;
+    }
+
+    // 生成全部代码
+    function generateAllCode() {
+      let code = '';
+
+      if (poemList.length > 0) {
+        generatePoemCode();
+        code += document.getElementById('output-area').textContent + '\n\n';
+      }
+
+      if (idiomList.length > 0) {
+        generateIdiomCode();
+        code += document.getElementById('output-area').textContent;
+      }
+
+      if (!code) {
+        code = '// 没有待添加的数据';
+      }
+
+      document.getElementById('output-area').textContent = code;
+    }
+
+    // 复制输出
+    function copyOutput() {
+      const text = document.getElementById('output-area').textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        alert('代码已复制到剪贴板！');
+      });
+    }
+
+    // 工具函数：打乱数组
+    function shuffleArray(array) {
+      const result = [...array];
+      for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+      }
+      return result;
+    }
+
+    // 工具函数：提取关键词
+    function extractKeywords(text) {
+      const keywordMap = {
+        '月': 'moon', '日': 'sun', '山': 'mountain', '水': 'water',
+        '花': 'flower', '鸟': 'bird', '风': 'wind', '雨': 'rain',
+        '春': 'spring', '夏': 'summer', '秋': 'autumn', '冬': 'winter'
+      };
+      const keywords = [];
+      for (const [char, keyword] of Object.entries(keywordMap)) {
+        if (text.includes(char) && !keywords.includes(keyword)) {
+          keywords.push(keyword);
+        }
+      }
+      return keywords.slice(0, 3);
+    }
+
+    // 工具函数：生成干扰字
+    function generateDistractors(idiom) {
+      const commonChars = ['天', '地', '人', '山', '水', '风', '云', '雨', '日', '月',
+        '大', '小', '上', '下', '左', '右', '前', '后', '东', '西', '南', '北'];
+      return shuffleArray(commonChars.filter(c => !idiom.includes(c))).slice(0, 8);
+    }
+
+    // 初始化
+    renderPoemList();
+    renderIdiomList();
+    updateStats();
+  </script>
+</body>
+</html>
